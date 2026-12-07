@@ -122,6 +122,14 @@ scripts/wayland.sh stop
   - Keys go to the focused window. Start typing only after the test window has appeared; with the floating config the newest window has focus.
   - Injected input also provides the input serial that clipboard, drag-and-drop and pointer-lock requests need, so those tests can run instead of SKIP.
   - Pair every injected event with a check through the API (`characters`, `keyCode`, modifier flags, pasteboard contents), printed as PASS/FAIL.
+  - **`wlrctl` loses clicks that follow a move.** It creates a virtual pointer for one command and destroys it afterwards. Headless sway has no other pointer, so the seat loses its pointer capability between `wlrctl pointer move` and `wlrctl pointer click`, and the click reaches no surface (a menu title "does not open"). `swaymsg seat0 cursor ...` does no better without a device. Use one pointer that lives for the whole test: `scripts/wayland-pointer/build.sh wp` builds it; it reads `move <x> <y>` (output coordinates of a `WIDTH`x`HEIGHT` output, default 1920x1080), `press`, `release`, `click` and `quit` from stdin, one per line, and prints `POINTER_READY` and then `DONE <command>`:
+    ```
+    mkfifo ptr.fifo; ./wp < ptr.fifo > wp.log & exec 4> ptr.fifo   # keep the fifo open for the whole test
+    echo "move 640 40" >&4; echo click >&4
+    echo quit >&4; exec 4>&-
+    ```
+  - **`wtype` cannot test Shift shortcuts.** It uploads its own keymap with one keysym per key and sets Shift through the modifier state, so Shift+Cmd+B arrives with the Shift flag but with `charactersIgnoringModifiers` "b", and matches the Cmd+B key equivalent instead. That is wtype's keymap, not a Darling bug. For key equivalents with Shift, use physical key transitions with a real keymap: cocotron's `AppKit/Wayland.backend/tests/modifier-keyboard.c` takes `down <evdev code>`, `up <evdev code>` and `sleep <ms>` arguments (build it like the pointer helper, from the virtual-keyboard-unstable-v1 protocol). On X11, `xdotool key super+shift+b` gives the same events as a real keyboard.
+  - Before reporting an input bug on Wayland, reproduce it with both injection methods and compare the event Darling received (`modifierFlags`, `characters`, `charactersIgnoringModifiers`) with X11.
 - **After any change to shared AppKit or CoreGraphics code, rerun the X11 GUI tests on Xvfb too.** The two backends share most of the window code.
 
 ### Audio
