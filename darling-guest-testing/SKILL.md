@@ -105,6 +105,7 @@ timeout -s KILL 120 darling shell env DARLING_APPKIT_BACKEND=wayland WAYLAND_DIS
 scripts/wayland.sh -s 1.5                 # change the output scale of the running compositor
 scripts/wayland.sh stop
 ```
+- **`wayland.sh` keeps its compositor in `DARLING_WAYLAND_RUNTIME`** (default `/tmp/darling-wayland-<uid>`). When several tests or agents run compositors side by side, give each its own directory and export the same value for `stop`; a `stop` without it acts on the default directory, which may be someone else's compositor.
 - **Headless sway** (`WLR_BACKENDS=headless`, pixman renderer) runs in a private runtime directory, so it never touches a desktop session. Its config has no borders and floats every window, so window frames are exactly what the client asked for. It supports xdg-shell, xdg-decoration, xdg-output, fractional-scale, viewporter, pointer-constraints and relative-pointer.
   - `weston --backend=headless` also works for window, clipboard and drag tests, but has no fractional-scale.
   - A nested compositor on Xvfb (`WLR_BACKENDS=x11`) only on a display of its own, such as `:98`, never on the shared `:99`.
@@ -112,17 +113,16 @@ scripts/wayland.sh stop
 - **`WAYLAND_DISPLAY` must be the absolute host path** of the socket, not a `/Volumes/SystemRoot/...` path: the host's native libwayland opens it outside the container.
 - **The container keeps the environment it started with.** The launcher passes `DISPLAY`, `WAYLAND_DISPLAY`, `XAUTHORITY` and `XDG_RUNTIME_DIR` through to the container's daemons, but only when the container starts. Run `darling shutdown` before switching between X11 and Wayland tests or to a new compositor socket; otherwise daemons keep talking to the old one.
 - **Scale:** with an output scale `s`, `NSScreen` and `NSWindow` report the integral `ceil(s)` as `backingScaleFactor`. Content is drawn at that scale and shown at the logical size through wp_viewporter. Test at 1, 2 and a fractional scale such as 1.5.
-- **Input:** headless sway has no real devices, so inject virtual ones with `wtype` (virtual keyboard) and `wlrctl` (virtual pointer), both in Debian:
+- **Input:** headless sway has no real devices, so inject virtual ones: `wtype` (virtual keyboard, in Debian) for keys, and the `wayland-pointer` helper below for the pointer. Don't use `wlrctl pointer` for clicks: see the next points.
   ```
   export WAYLAND_DISPLAY=... XDG_RUNTIME_DIR=...    # as printed by wayland.sh
   wtype -s 200 'abc é ß' -k Return    # text, then a named key; -M ctrl / -m ctrl hold or release a modifier
-  wlrctl pointer move 100 50; wlrctl pointer click left
   ```
   - Always pass **`-s 200`** (a pause first): the client receives the new virtual keyboard's keymap just before the first key, and without the pause that key is lost.
   - Keys go to the focused window. Start typing only after the test window has appeared; with the floating config the newest window has focus.
   - Injected input also provides the input serial that clipboard, drag-and-drop and pointer-lock requests need, so those tests can run instead of SKIP.
   - Pair every injected event with a check through the API (`characters`, `keyCode`, modifier flags, pasteboard contents), printed as PASS/FAIL.
-  - **`wlrctl` loses clicks that follow a move.** It creates a virtual pointer for one command and destroys it afterwards. Headless sway has no other pointer, so the seat loses its pointer capability between `wlrctl pointer move` and `wlrctl pointer click`, and the click reaches no surface (a menu title "does not open"). `swaymsg seat0 cursor ...` does no better without a device. Use one pointer that lives for the whole test: `scripts/wayland-pointer/build.sh wp` builds it; it reads `move <x> <y>` (output coordinates of a `WIDTH`x`HEIGHT` output, default 1920x1080), `press`, `release`, `click` and `quit` from stdin, one per line, and prints `POINTER_READY` and then `DONE <command>`:
+  - **`wlrctl` loses clicks that follow a move.** It creates a virtual pointer for one command and destroys it afterwards. Headless sway has no other pointer, so the seat loses its pointer capability between `wlrctl pointer move` and `wlrctl pointer click`, and the click reaches no surface (a menu title "does not open"). Nothing in any application then reacts to clicks, which looks like an application bug but is not one: if even a menu click does nothing, suspect the injection first. `swaymsg seat0 cursor ...` does no better without a device. Use one pointer that lives for the whole test: `scripts/wayland-pointer/build.sh wp` builds it; it reads `move <x> <y>` (output coordinates of a `WIDTH`x`HEIGHT` output, default 1920x1080), `press`, `release`, `click` and `quit` from stdin, one per line, and prints `POINTER_READY` and then `DONE <command>`:
     ```
     mkfifo ptr.fifo; ./wp < ptr.fifo > wp.log & exec 4> ptr.fifo   # keep the fifo open for the whole test
     echo "move 640 40" >&4; echo click >&4
@@ -130,6 +130,7 @@ scripts/wayland.sh stop
     ```
   - **`wtype` cannot test Shift shortcuts.** It uploads its own keymap with one keysym per key and sets Shift through the modifier state, so Shift+Cmd+B arrives with the Shift flag but with `charactersIgnoringModifiers` "b", and matches the Cmd+B key equivalent instead. That is wtype's keymap, not a Darling bug. For key equivalents with Shift, use physical key transitions with a real keymap: cocotron's `AppKit/Wayland.backend/tests/modifier-keyboard.c` takes `down <evdev code>`, `up <evdev code>` and `sleep <ms>` arguments (build it like the pointer helper, from the virtual-keyboard-unstable-v1 protocol). On X11, `xdotool key super+shift+b` gives the same events as a real keyboard.
   - Before reporting an input bug on Wayland, reproduce it with both injection methods and compare the event Darling received (`modifierFlags`, `characters`, `charactersIgnoringModifiers`) with X11.
+- **`systemd-run --user` with a private session:** it needs the real user bus and runtime directory, and fails with "Failed to connect to user scope bus" when `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` point at a private session. Run `systemd-run` with the real values and hand the private ones to the guest with `--setenv=XDG_RUNTIME_DIR=...` (and the same for the bus and `WAYLAND_DISPLAY`).
 - **After any change to shared AppKit or CoreGraphics code, rerun the X11 GUI tests on Xvfb too.** The two backends share most of the window code.
 
 ### Audio
