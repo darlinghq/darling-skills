@@ -23,6 +23,8 @@ gh repo view darlinghq/<repo> --json defaultBranchRef -q .defaultBranchRef.name
 ## 2. Build and test it in the main tree
 - Work in the checkout under `src/external/<name>`.
 - **Build the target through CMake.** Don't repeat a compile or link command from an earlier build by hand to save time: that tests your source, but not your change to `CMakeLists.txt`.
+- **Run the submodule's own host tests as well.** xnu has `darling/tests/run-*.sh`, which CI doesn't run. darlingserver has `tests/run-host.sh <test>` and `tests/run-*.sh`. Its repository has no CI, and the main repository's CI runs most of these tests only after the pin has moved. None of them needs a Darling build, but some only run on one architecture. Say in the pull request which ones you ran.
+- **Review generated files before you commit them.** They may have been edited by hand since. In xnu, `darling/scripts/generate_bsd_syscalls.sh` rewrites everything in `gen/bsdsyscalls`. That undoes Darling's changes to stubs such as `___fork.S` and `___vfork.S`, and puts the paths of your machine into `stubs.list`. Keep only the system calls that you meant to change.
 - If the base is ahead of the pin, the main tree may lack something the newer code needs from another submodule. Then update that one locally too, and mention it in the pull request.
 - Before you commit in the main repository, check `git status` there. It shows the submodule as modified, and that must not go into your commit.
 
@@ -34,7 +36,7 @@ Someone will build each of your pull requests without the other one. Decide whic
 3. **Link each pull request to the other,** and write in the second one what it waits for.
 
 - **An undefined CMake variable is empty, not an error.** A `foreach` over a list that the main repository doesn't define yet runs zero times, and the configure step reports nothing. After configuring, check in the generated commands that your setting arrived.
-- **Where a submodule repository has CI,** it builds master of the main repository with only that submodule replaced. A change that needs another one is red there until the other is merged and, for a submodule, its pin has moved. Say so in the pull request.
+- **Where a submodule repository has CI,** it builds master of the main repository with only that submodule replaced. A change that needs another one is red there until the other is merged and, for a submodule, its pin has moved. Say so in the pull request. A new darlingserver call that xnu uses, for example, shows as undefined `_dserver_rpc_...` symbols in [the CI run of darling-xnu#394](https://github.com/darlinghq/darling-xnu/actions/runs/50797426228), which needed [darlingserver#269](https://github.com/darlinghq/darlingserver/pull/269).
 
 ## 4. New CMake targets
 - Build every slice that the library has. `add_darling_library` and `make_fat` in `cmake/` handle them.
