@@ -101,11 +101,23 @@ timeout -s KILL 120 darling shell /Volumes/SystemRoot/<abs host path>/t </dev/nu
 - **Daemons:** `darling shell launchctl ...`. Some daemons, trustd for example, take about 20 s to come back after `launchctl stop`.
 - **Preferences** written by tests, via `defaults` or CFPreferences, stay in the prefix. Remove them afterwards with `defaults delete`.
 
+### Check which binary the test ran against
+A before/after comparison only means something if the two runs loaded different binaries. Record it in both runs:
+```
+timeout -s KILL 120 darling shell env DYLD_PRINT_LIBRARIES=1 /Volumes/SystemRoot/.../t </dev/null > out.txt 2>&1
+grep 'dyld: loaded:.*/AppKit$' out.txt
+```
+The path only tells the runs apart when one of them uses an override. If you installed the change in place, also compare the `sha256sum` of the file.
+- **Testing a framework without installing it:** put it in a scratch directory and pass `DYLD_FRAMEWORK_PATH=/Volumes/SystemRoot/<scratch dir>` with `env`. Copy the **whole bundle** from the installed tree, with its symlinks (`cp -a`), then replace the binary. Some frameworks load parts of themselves from their resources. AppKit has its X11 and Wayland backends in `Versions/C/Resources/Backends`, and with only the binary in place it stops with "Failed to connect to a window server", which looks like a problem with the display ([darling-cocotron#2038](https://github.com/darlinghq/darling-cocotron/pull/2038)).
+- **Prefixes without an overlay:** when `darling status` reports the filesystem mode `copy`, the installed files are copied into the prefix. At container start, a file is replaced only if the installed one has a **newer modification time**. If you put an older build back with its old time (`cp -p`, `mv`, `rsync -a`), the prefix silently keeps the newer one. `touch` the installed file and restart, and compare `sha256sum` of the installed file and of the one in the prefix.
+- **The test program itself:** rebuild it before the run, or note its checksum, so that a PASS can't come from an older version of the test.
+
 ## 5. GUI tests
 ```
 scripts/xvfb.sh             # Xvfb :99 (1920x1080x24, RANDR) + xfwm4
 timeout -s KILL 120 darling shell env DISPLAY=:99 /Volumes/SystemRoot/.../t </dev/null > out.txt 2>&1
 ```
+- A test can need a display without opening a window. Looking up a system color connects to the window server, and some views do that when they are created, `NSClipView` for example. Without a display the program then aborts with an uncaught exception, possibly before its first check.
 - Use display `:99` only. xfwm4 is needed because some window behaviour (focus, stacking, maximise) needs a real window manager.
 - Prefer tests that check state through the API, such as frames, key window or pixel readback through the toolkit, over screenshots.
 
