@@ -35,6 +35,7 @@ git grep --recurse-submodules -nw 'TickCount' -- '*.c' '*.m' '*.mm' '*.cc' '*.cp
 - **Defined in the expected library:** your install is old. Update, rebuild that library and run again.
 - **Defined in another library:** go on with step 3. Don't add a second copy.
 - **No match:** this is not proof. darling-swift ships prebuilt dylibs, and some definitions come from macros or generated files, so check the symbols of the built library too (`llvm-nm -gU --arch=all <library>`). If it isn't there either, go on with step 3 to find where it belongs. Search the open and closed pull requests for the name too.
+- **SwiftUI symbols (`$s7SwiftUI...`)** mostly come from `src/external/OpenSwiftUI`. Extensions that other frameworks add to SwiftUI types start the same way: those of `_QuickLook_SwiftUI` are in `overlays/` in `src/external/swift`. OpenSwiftUI's targets `OpenSwiftUICore` and `OpenSwiftUI` are compiled as one module named `SwiftUI`, so search both, and test a change in Darling's build and not only as a Swift package. `overlays/OpenSwiftUI/README.md` in `src/external/swift` describes the setup.
 
 ## 3. Which library has it on macOS?
 Ask a real Mac through public API. A probe loads the library named in the error, looks the symbol up, and prints the image that the address belongs to:
