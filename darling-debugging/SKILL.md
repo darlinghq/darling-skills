@@ -75,6 +75,19 @@ Known limitations:
 
   Fix the general behaviour, never something lldb-specific.
 
+### darlingserver's log
+When the whole container stops, or a program hangs in a system call and lldb shows nothing useful, look at the server's log on the host: `<prefix>/private/var/log/dserver.log`.
+- **Look before you run `darling shutdown`,** which ends the server with SIGKILL and leaves no line. In other cases the server writes a line when it ends: the exit status, or the signal and, if a process sent it, the sender. A crash also has a backtrace. If programs froze and there is no such line, check with `ps` whether `darlingserver` is still running. If it is, it may hang. If it is gone, it was probably killed with SIGKILL, and the kernel's log (`journalctl -k`) shows whether that was the OOM killer. A server that fails while starting reports it on the terminal instead.
+- `DSERVER_LOG_LEVEL` sets what is logged: `error` (the default), `warn`, `info` or `debug`. Any other value counts as `error`. The server reads it when it starts. To reproduce a problem with more logging, read the existing log, then run `darling shutdown` and set the level on the command that starts the container:
+  ```
+  darling shutdown
+  DSERVER_LOG_LEVEL=debug timeout -s KILL 120 darling shell <program> </dev/null > out.txt 2>&1
+  ```
+- The log is appended to. Note its size before the run, so that you read only the new lines.
+
+### Before you share a log
+Programs run with `darling shell` get the environment of the shell that started `darling`, except for a few variables such as `PATH`, `HOME` and `LD_PRELOAD`. Access tokens in your environment are therefore visible to the guest, and end up in the output of any program that prints its environment. Check a log for them, and for user names and host paths, before you attach it to an issue.
+
 ## 4. Heap corruption in 32-bit Objective-C apps
 32-bit apps use the legacy (fragile) Objective-C ABI, where a subclass's ivar offsets are fixed at compile time against Apple's superclass size. If one of Darling's classes is larger than Apple's, the app's subclass corrupts the heap. Symptoms: garbage `isa` values in `objc_msgSend`, messages to objects that hold text, `unrecognized selector` on the wrong class, and faults that move from run to run.
 
