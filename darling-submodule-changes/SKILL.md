@@ -44,6 +44,8 @@ Someone will build each of your pull requests without the other one. Decide whic
 - Install it, and check that the file is in the installed tree and not only in the build directory.
 
 ## 5. The pin
+A fix that is merged in a submodule is not in Darling until the pin has moved past it. Check that before you report an issue as fixed. After `git fetch origin`, `git ls-tree origin/master src/external/<name>` prints the pinned commit. Then run `gh api repos/darlinghq/<repo>/compare/<pin>...<fix> -q .status`, where `<fix>` is the commit on the submodule's branch, not the head of the pull request. `behind` or `identical` means that the pin contains the fix, `ahead` or `diverged` that it doesn't.
+
 Don't change the pin in a pull request to the main repository. The maintainer's "Update submodules" action moves the pins after the submodule changes are merged, to the branch that `.gitmodules` names, or the default branch if it names none. If your change in the main repository needs a newer pin, say so, and wait until it has moved. Exceptions are a submodule that the action skips and a pin that breaks master. Then move only that pin, to a commit already merged in the submodule's repository, and explain why ([darling#4362](https://github.com/darlinghq/darling/pull/4362)).
 
 ## Worked examples
