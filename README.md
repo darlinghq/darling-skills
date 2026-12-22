@@ -12,6 +12,7 @@ Instructions and helper scripts that teach an AI coding agent how to work on [Da
 | `darling-appdb-report` | Testing an app and submitting a compatibility report to [darling-appdb-database](https://github.com/darlinghq/darling-appdb-database) |
 | `darling-ci-triage` | Why a CI run is red and whether your change caused it: finding the first real error, comparing with master, failures hidden behind others, submodule CI |
 | `darling-contrib-prs` | Integrating outside contributors' pull requests: review against AGENTS.md, before/after testing, macOS evidence, verdicts, carry branches for fixes, merge order |
+| `darling-submodule-changes` | Changing code that lives in a submodule: finding the repository, building it in the main tree, pull requests that need each other, and what happens to the pin |
 
 The other skills build on `darling-guest-testing`, so install all of them together.
 
@@ -113,6 +114,7 @@ These skills drive a local Darling installation, though, and skills in the apps 
   - darling-guest-testing/SKILL.md: building, installing and running tests in the guest
   - darling-macos-probe/SKILL.md: finding out what macOS does, with a probe on a real Mac
   - darling-debugging/SKILL.md: lldb inside the guest
+  - darling-submodule-changes/SKILL.md: changing code that lives in a submodule
   - darling-app-compat-scan/SKILL.md: which APIs an app needs that Darling lacks
   - darling-missing-symbols/SKILL.md: finding the right fix for a missing symbol
   - darling-appdb-report/SKILL.md: AppDB compatibility reports
