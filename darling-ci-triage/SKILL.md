@@ -27,6 +27,7 @@ gh run list -R darlinghq/darling -w <workflow file> -b master -L 10 --json datab
 ```
 - **Name the workflow with `-w`.** Several workflows run only when certain paths change (`webkit.yaml` and `swiftui.yaml`, for example), so their last run on master can be days old and does not show up in a general list.
 - **`cancelled` on master is not a failure.** The `concurrency` group of these workflows allows one waiting run per branch. When several pushes land close together, the waiting run is replaced by the newer one and shows as cancelled. Look at the next completed run.
+- **A job can fail only because others were skipped.** Look at the whole list of jobs, not only at the red one. In "Darling subrepo CI", the build jobs are skipped whenever the `approval` job is, which is always the case on master and for pull requests from forks. The package job then fails with `not built and not in the store`. That says nothing about your change, and [darling#3662](https://github.com/darlinghq/darling/pull/3662) is meant to fix it (as of December 2026).
 - **Compare the error, not the color.** Master and your branch can be red for different reasons. Run step 1 on the master run too.
 - **Check which master your run was built on.** A pull request run uses a merge of your branch into master at the time the run was created. Master may have been broken or fixed since.
 
@@ -50,6 +51,17 @@ The "Darling CI (Submodule)" check checks out master of `darlinghq/darling`, wit
   gh api 'repos/darlinghq/darling/commits?path=src/external/<other submodule>&per_page=3' -q '.[] | "\(.commit.committer.date) \(.commit.message | split("\n")[0])"'
   ```
   Say so in the pull request, with a link to the other one. Normally the maintainer's "Update submodules" action moves the pin. After that, re-run the job, or close and reopen the pull request if you can't: the new run checks out current master of the main repository.
+
+**No checks is not a pass.** Most submodule repositories have no CI, darlingserver and darling-swift among them, and a workflow that exists may not have run for a long time. See what ran for your commit, and when the workflow last ran:
+```
+gh pr checks <N> -R darlinghq/<repo>
+gh run list -R darlinghq/<repo> -L 5
+```
+Without checks, the first command prints `no checks reported` and exits with 1. In the second one, read the workflow name: only "Darling CI (Submodule)" builds Darling.
+
+If nothing ran, build and test the change in a Darling tree yourself, and say in the pull request what you ran. darlingserver also has host tests that need no Darling build: `tests/run-host.sh <test>`.
+
+A submodule run takes hours. A cancelled second run on the same commit does not undo an earlier result, but that result only holds for the master it was built on. If master has changed since in something your change depends on, run it again. Link the earlier run in the pull request.
 
 ## 5. Before you fix something that isn't yours
 - Search the open and the recently merged pull requests for the file or the error text. Someone may already have the fix.
