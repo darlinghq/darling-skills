@@ -5,6 +5,7 @@ Instructions and helper scripts that teach an AI coding agent how to work on [Da
 | Skill | What it covers |
 |---|---|
 | `darling-guest-testing` | Rebuilding and installing only what changed, cross-compiling guest test programs, running them with `darling shell`, GUI tests on Xvfb (X11) or headless sway (Wayland), input injection, measuring audio output, cleaning up leftovers |
+| `darling-macos-probe` | Finding out what macOS does by calling its public API on a real Mac, and turning the result into a test, a `QUIRK:` comment and a Provenance note |
 | `darling-debugging` | lldb inside the guest: installing it, batch debugging of x86_64 and i386 programs, diagnosing debugger failures |
 | `darling-app-compat-scan` | Listing the frameworks, classes and symbols an application uses that Darling lacks |
 | `darling-appdb-report` | Testing an app and submitting a compatibility report to [darling-appdb-database](https://github.com/darlinghq/darling-appdb-database) |
@@ -108,6 +109,7 @@ These skills drive a local Darling installation, though, and skills in the apps 
   ## Darling skills
   Before testing or debugging Darling changes, read the matching skill in ~/darling-skills/:
   - darling-guest-testing/SKILL.md: building, installing and running tests in the guest
+  - darling-macos-probe/SKILL.md: finding out what macOS does, with a probe on a real Mac
   - darling-debugging/SKILL.md: lldb inside the guest
   - darling-app-compat-scan/SKILL.md: which APIs an app needs that Darling lacks
   - darling-appdb-report/SKILL.md: AppDB compatibility reports
