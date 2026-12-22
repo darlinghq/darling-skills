@@ -8,6 +8,7 @@ Instructions and helper scripts that teach an AI coding agent how to work on [Da
 | `darling-debugging` | lldb inside the guest: installing it, batch debugging of x86_64 and i386 programs, diagnosing debugger failures |
 | `darling-app-compat-scan` | Listing the frameworks, classes and symbols an application uses that Darling lacks |
 | `darling-appdb-report` | Testing an app and submitting a compatibility report to [darling-appdb-database](https://github.com/darlinghq/darling-appdb-database) |
+| `darling-ci-triage` | Why a CI run is red and whether your change caused it: finding the first real error, comparing with master, failures hidden behind others, submodule CI |
 | `darling-contrib-prs` | Integrating outside contributors' pull requests: review against AGENTS.md, before/after testing, macOS evidence, verdicts, carry branches for fixes, merge order |
 
 The other skills build on `darling-guest-testing`, so install all of them together.
@@ -111,6 +112,7 @@ These skills drive a local Darling installation, though, and skills in the apps 
   - darling-debugging/SKILL.md: lldb inside the guest
   - darling-app-compat-scan/SKILL.md: which APIs an app needs that Darling lacks
   - darling-appdb-report/SKILL.md: AppDB compatibility reports
+  - darling-ci-triage/SKILL.md: why a CI run is red
   Run their scripts from the skill's scripts/ directory, inside the Darling checkout.
   ```
   Put this in your personal instructions file, not in the Darling repository's `AGENTS.md`.
