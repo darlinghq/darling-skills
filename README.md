@@ -7,6 +7,7 @@ Instructions and helper scripts that teach an AI coding agent how to work on [Da
 | `darling-guest-testing` | Rebuilding and installing only what changed, cross-compiling guest test programs, running them with `darling shell`, GUI tests on Xvfb (X11) or headless sway (Wayland), input injection, measuring audio output, cleaning up leftovers |
 | `darling-debugging` | lldb inside the guest: installing it, batch debugging of x86_64 and i386 programs, diagnosing debugger failures |
 | `darling-app-compat-scan` | Listing the frameworks, classes and symbols an application uses that Darling lacks |
+| `darling-missing-symbols` | From a dyld "Symbol not found" to the right fix: whether master already has it, which library owns it on macOS, implementing, moving or re-exporting it, and testing it |
 | `darling-appdb-report` | Testing an app and submitting a compatibility report to [darling-appdb-database](https://github.com/darlinghq/darling-appdb-database) |
 | `darling-contrib-prs` | Integrating outside contributors' pull requests: review against AGENTS.md, before/after testing, macOS evidence, verdicts, carry branches for fixes, merge order |
 
@@ -110,6 +111,7 @@ These skills drive a local Darling installation, though, and skills in the apps 
   - darling-guest-testing/SKILL.md: building, installing and running tests in the guest
   - darling-debugging/SKILL.md: lldb inside the guest
   - darling-app-compat-scan/SKILL.md: which APIs an app needs that Darling lacks
+  - darling-missing-symbols/SKILL.md: finding the right fix for a missing symbol
   - darling-appdb-report/SKILL.md: AppDB compatibility reports
   Run their scripts from the skill's scripts/ directory, inside the Darling checkout.
   ```
