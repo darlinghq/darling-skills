@@ -13,6 +13,12 @@ Building and running programs in Darling is in **darling-guest-testing**, which 
 - Read the public documentation and headers first. Probe only what they leave open, or what you have a reason to doubt.
 - Turn the question into inputs and expected outputs: "what does X return for a directory that isn't a bundle?" can be probed, "how does X work?" can't.
 - List the edge cases now: NULL and empty arguments, zero and maximum sizes, a wrong format, calling it twice, calling it in the wrong state.
+- The documentation often leaves questions like these open. The maintainer settled each of them on a Mac before merging the pull request:
+  - When a preference is left at "default", does the property that reports the value in effect return "default", or what it resolves to? ([darling-cocotron#2149](https://github.com/darlinghq/darling-cocotron/pull/2149))
+  - Does attaching an object to a second owner detach it from the first? (the same pull request)
+  - Does one invalid item fail only itself or the whole batch, and are the completion handlers still called? ([darling#4897](https://github.com/darlinghq/darling/pull/4897))
+  - What does a completion handler get when there was nothing to do? ([darling#4898](https://github.com/darlinghq/darling/pull/4898))
+  - If the API takes a seed, which exact values follow from it, even when the documentation names the algorithm? ([darling#4899](https://github.com/darlinghq/darling/pull/4899))
 
 ## 2. Make the probe the test
 Write one source file that runs on macOS and in Darling. On the Mac it finds the answers, and afterwards it is the regression test.
