@@ -88,6 +88,12 @@ When the whole container stops, or a program hangs in a system call and lldb sho
 ### Before you share a log
 Programs run with `darling shell` get the environment of the shell that started `darling`, except for a few variables such as `PATH`, `HOME` and `LD_PRELOAD`. Access tokens in your environment are therefore visible to the guest, and end up in the output of any program that prints its environment. Check a log for them, and for user names and host paths, before you attach it to an issue.
 
+To keep most of them out, start the program with `DARLING_CLEAN_ENV=1`:
+```
+DARLING_CLEAN_ENV=1 timeout -s KILL 120 darling shell <program> </dev/null > out.txt 2>&1
+```
+Of your variables, the guest then gets mainly the terminal, locale, user, display, sound and GPU ones, and all that start with `DARLING_` or `XDG_`. `darling --help` describes it; a launcher that doesn't list it there ignores the variable. After updating Darling, run `darling shutdown` once, because a container started by an older version ignores part of it. To pass something else, use `darling shell env NAME=value <program>`. Applications started through launchd (`open`) are not covered. Still check the log: a token in one of the variables that are kept gets through, and so do user names and host paths.
+
 ## 4. Heap corruption in 32-bit Objective-C apps
 32-bit apps use the legacy (fragile) Objective-C ABI, where a subclass's ivar offsets are fixed at compile time against Apple's superclass size. If one of Darling's classes is larger than Apple's, the app's subclass corrupts the heap. Symptoms: garbage `isa` values in `objc_msgSend`, messages to objects that hold text, `unrecognized selector` on the wrong class, and faults that move from run to run.
 
