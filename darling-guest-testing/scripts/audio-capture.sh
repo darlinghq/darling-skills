@@ -54,7 +54,9 @@ PA=$!
 for i in $(seq 50); do [ -S "$D/native" ] && break; sleep 0.1; done
 [ -S "$D/native" ] || { echo "private pulseaudio did not start:"; cat "$D/pulse.log"; exit 1; }
 ln -sfn "$D/native" "$D/runtime/pulse/native"
-parec -s "unix:$D/native" -d cap.monitor --format=s16le --rate=44100 --channels=1 --raw > "$OUT" &
+# At its default latency (two seconds) parec delivers the monitor in large blocks, and the
+# data of the last block is lost when it is killed: a short sound can be missing entirely.
+parec --latency-msec=10 -s "unix:$D/native" -d cap.monitor --format=s16le --rate=44100 --channels=1 --raw > "$OUT" &
 PAREC=$!
 # the monitor needs a moment before it delivers data
 sleep 1
