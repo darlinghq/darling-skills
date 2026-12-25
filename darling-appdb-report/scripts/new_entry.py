@@ -5,6 +5,8 @@ darling-appdb-database validator expects.
 
 usage: new_entry.py <database checkout> <name> <version> <status> <description file>
            [--screenshot FILE ...] [--new-software JSON] [--new-version JSON]
+           [--darling-ref REF [--darling-modified]]
+           [--failure-symbol SYM] [--failure-framework NAME] [--failure-signal SIG]
 
   name           the display name, in the product's own spelling ("SkyFighters 1945");
                  the directory is the name without characters outside [A-Za-z0-9._-]
@@ -12,7 +14,9 @@ usage: new_entry.py <database checkout> <name> <version> <status> <description f
   --new-software JSON object with links, cpu, free, categories (name is added)
   --new-version  JSON object with download and optionally issues (version is added)
 Screenshots are copied as screenshot-0.png, screenshot-1.png, ... in the given
-order. Prints the files written. Run the repository's own validator afterwards.
+order. --darling-* and --failure-* fill the report's optional "darling" and
+"failure" fields; the validator checks their values. Prints the files written.
+Run the repository's own validator afterwards.
 """
 import argparse
 import json
@@ -57,7 +61,14 @@ def main():
     p.add_argument("--screenshot", action="append", default=[])
     p.add_argument("--new-software")
     p.add_argument("--new-version")
+    p.add_argument("--darling-ref")
+    p.add_argument("--darling-modified", action="store_true")
+    p.add_argument("--failure-symbol")
+    p.add_argument("--failure-framework")
+    p.add_argument("--failure-signal")
     a = p.parse_args()
+    if a.darling_modified and a.darling_ref is None:
+        p.error("--darling-modified needs --darling-ref")
 
     if (not a.name or len(a.name) > MAX_DISPLAY_NAME or a.name != a.name.strip() or "  " in a.name
             or any(ord(c) < 0x20 or ord(c) == 0x7f for c in a.name)):
@@ -113,6 +124,14 @@ def main():
     report = {"status": a.status, "description": description}
     if names:
         report["screenshots"] = names
+    darling = {} if a.darling_ref is None else {"ref": a.darling_ref}
+    if a.darling_modified:
+        darling["modified"] = True
+    failure = {"symbol": a.failure_symbol, "framework": a.failure_framework, "signal": a.failure_signal}
+    failure = {k: v for k, v in failure.items() if v is not None}
+    for key, value in (("darling", darling), ("failure", failure)):
+        if value:
+            report[key] = value
     write_json(os.path.join(ver, "reports", rid + ".json"), report, written)
     print("\n".join(written))
 

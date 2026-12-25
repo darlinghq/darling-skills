@@ -94,7 +94,9 @@ Fork darlinghq/darling-appdb-database and clone your fork (for a local trial wit
 python3 -I scripts/new_entry.py <checkout> "<Name>" <version> <status> description.txt \
     --screenshot shot1.png --screenshot shot2.png \
     [--new-software '{"links":{"product":"https://..."},"cpu":["x86-64"],"free":true,"categories":["productivity"]}'] \
-    [--new-version '{"download":"https://...","issues":[1234]}']
+    [--new-version '{"download":"https://...","issues":[1234]}'] \
+    [--darling-ref <ref> [--darling-modified]] \
+    [--failure-symbol <symbol>] [--failure-framework <name>] [--failure-signal <signal>]
 ```
 The layout, which the script produces:
 - `data/software/<N>/<Na>/<Dir>/index.json`: the software. `name` is the display name; `<Dir>` is that name with every character other than letters, digits, `.`, `_` and `-` removed (`SkyFighters 1945` is stored under `SkyFighters1945`).
@@ -106,6 +108,16 @@ The layout, which the script produces:
 - `.../versions/<version>/reports/<8 hex digits>.json`:
   - `status`, `description` (at most 5000 characters) and `screenshots` (file names).
   - The screenshots go in `reports/<same id>/screenshot-0.png`, `screenshot-1.png`, and so on. The script picks a random id.
+  - `darling` and `failure` are optional; see below.
+
+**Tested build and failure details.** These two fields need [darling-appdb-database#194](https://github.com/darlinghq/darling-appdb-database/pull/194). Until it is merged the validator rejects a report that has either, so leave their flags out. Never guess a value; omit what you don't know (no empty strings or `null`).
+- `darling.ref` is the Darling you tested: 7 to 40 lowercase hex digits, or a release tag such as `v0.1.20250101`.
+  - Built from source: in the source tree, the full hash from `git merge-base HEAD <upstream>/master`, where `<upstream>` is a freshly fetched remote for darlinghq/darling. Add `--darling-modified` if `HEAD` differs from that commit or `git status` shows changes.
+  - Installed without source: the hash after `@` in `darling --version`, or the release tag of the package. Prefer git for your own build, because the printed hash is only updated when CMake configures.
+- `failure` needs at least one of the three, each copied from the output of the failing run:
+  - `--failure-symbol`: the name after `Symbol not found:` (printable ASCII, no backticks, at most 300 characters).
+  - `--failure-framework`: the file name, without its path, of the library after `Library not loaded:`, or of the one a missing symbol was `Expected in:`, such as `AppKit` or `libfoo.dylib` (at most 100 characters).
+  - `--failure-signal`: the signal that killed the app: `SIGABRT`, `SIGBUS`, `SIGFPE`, `SIGILL`, `SIGKILL`, `SIGSEGV`, `SIGSYS` or `SIGTRAP`. Not one you sent yourself, such as a `timeout -s KILL`.
 
 Rules that matter:
 - **Name:** the product's own spelling as people see it, with its spaces and capitals: `The Unarchiver`, `SkyFighters 1945`, `Angry Birds`, `TextEdit`. Take it from the app's menu bar, About window or the vendor's site, not from the bundle's file name. Leave out version numbers and words such as "for Mac" or "Free", unless the product's name really includes them. `new_entry.py` derives the directory from it; single spaces only, at most 100 characters. A name whose directory differs from an existing one only by case is rejected. Pass the name quoted on the command line.
