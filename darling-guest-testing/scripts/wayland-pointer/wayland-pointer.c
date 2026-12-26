@@ -9,6 +9,7 @@
 // Reads commands from stdin, one per line:
 //   move <x> <y>   absolute position in the output coordinates of a WIDTHxHEIGHT output (WIDTH and
 //                  HEIGHT are the environment values, default 1920x1080)
+//   rel <dx> <dy>  move by that much; an application that has locked the pointer sees only such motion
 //   press | release | click   the left button
 //   quit
 // Prints POINTER_READY when the pointer exists and "DONE <command>" after each command.
@@ -56,9 +57,13 @@ int main(void) {
     char line[128];
     while (fgets(line, sizeof line, stdin) != NULL) {
         unsigned x, y;
+        int dx, dy;
         line[strcspn(line, "\n")] = 0;
         if (sscanf(line, "move %u %u", &x, &y) == 2) {
             zwlr_virtual_pointer_v1_motion_absolute(pointer, now(), x, y, width, height);
+            zwlr_virtual_pointer_v1_frame(pointer);
+        } else if (sscanf(line, "rel %d %d", &dx, &dy) == 2) {
+            zwlr_virtual_pointer_v1_motion(pointer, now(), wl_fixed_from_int(dx), wl_fixed_from_int(dy));
             zwlr_virtual_pointer_v1_frame(pointer);
         } else if (!strcmp(line, "press") || !strcmp(line, "click")) {
             zwlr_virtual_pointer_v1_button(pointer, now(), BTN_LEFT, 1);
